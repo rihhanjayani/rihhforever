@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Rihhforeveryday — AI Assistant</title>
+<style>
+:root{--blue:#2e8bff;--purple:#a14bff;--text:#e8ecf6;--mut:#8b93a7;--glass:rgba(255,255,255,.045);--line:rgba(255,255,255,.09);--grad:linear-gradient(135deg,var(--blue),var(--purple))}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:#000;color:var(--text);font:15px/1.65 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden}
+.orb{position:absolute;border-radius:50%;filter:blur(90px);opacity:.3;animation:float 18s ease-in-out infinite alternate}
+.o1{width:420px;height:420px;background:var(--blue);top:-140px;left:-120px}
+.o2{width:380px;height:380px;background:var(--purple);bottom:-140px;right:-100px;animation-delay:-9s}
+.grid{position:absolute;inset:0;opacity:.35;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:48px 48px;-webkit-mask-image:radial-gradient(ellipse at center,#000 15%,transparent 70%);mask-image:radial-gradient(ellipse at center,#000 15%,transparent 70%);animation:drift 24s linear infinite}
+@keyframes float{to{transform:translate(90px,70px) scale(1.15)}}
+@keyframes drift{to{background-position:48px 48px}}
+.glass{background:var(--glass);border:1px solid var(--line);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.app{display:flex;height:100dvh}
+.logo{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:var(--grad);font-weight:800;color:#fff;box-shadow:0 0 18px rgba(120,90,255,.55)}
+.logo.big{width:68px;height:68px;border-radius:20px;font-size:30px;box-shadow:0 0 40px rgba(120,90,255,.6);animation:pulse 3s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 64px rgba(46,139,255,.8)}}
+#sidebar{width:280px;flex-shrink:0;display:flex;flex-direction:column;gap:12px;padding:16px;border-width:0 1px 0 0;padding-top:max(16px,env(safe-area-inset-top))}
+.brand{display:flex;align-items:center;gap:10px}
+.btn-primary{background:var(--grad);border-radius:12px;padding:11px;font-weight:600;color:#fff;transition:.2s}
+.btn-primary:hover{box-shadow:0 0 22px rgba(120,90,255,.55)}
+.btn-ghost{color:var(--mut);font-size:13px;padding:8px}
+.btn-ghost:hover{color:#ff6b81}
+.history{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+.h-item{text-align:left;padding:9px 12px;border-radius:10px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h-item:hover{background:var(--glass);color:var(--text)}
+.h-item.on{background:rgba(120,90,255,.16);color:var(--text);border:1px solid rgba(120,90,255,.35)}
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top));border-width:0 0 1px 0}
+#title{font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:0 10px}
+.icon{width:38px;height:38px;border-radius:10px;font-size:18px}
+.icon:hover{background:var(--glass)}
+#menu{visibility:hidden}
+#messages{flex:1;overflow-y:auto;padding:20px 16px;scroll-behavior:smooth}
+#welcome{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;max-width:640px;margin:auto}
+#welcome h1{font-size:clamp(26px,5vw,38px);line-height:1.2;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+#welcome p{color:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:6px}
+.chip{padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:var(--glass);font-size:13px;transition:.2s}
+.chip:hover{border-color:var(--purple);box-shadow:0 0 16px rgba(161,75,255,.35)}
+.msg{display:flex;gap:12px;max-width:760px;margin:0 auto 20px;animation:in .3s ease}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.av{flex-shrink:0;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--glass);border:1px solid var(--line)}
+.msg.assistant .av{background:var(--grad);border:0}
+.body{min-width:0;flex:1}
+.txt{word-wrap:break-word;overflow-wrap:anywhere}
+.msg.user .txt{white-space:pre-wrap;background:rgba(46,139,255,.12);border:1px solid rgba(46,139,255,.25);padding:10px 14px;border-radius:14px;display:inline-block}
+.txt code{background:rgba(255,255,255,.08);padding:1px 6px;border-radius:5px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
+.code{margin:10px 0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:rgba(0,0,0,.55)}
+.code-h{display:flex;justify-content:space-between;padding:6px 12px;background:var(--glass);font-size:12px;color:var(--mut)}
+.code pre{padding:12px;overflow-x:auto}
+.code pre code{background:none;padding:0;font-size:13px;line-height:1.5}
+.copy,.copy-code{font-size:12px;color:var(--mut);padding:2px 0}
+.copy{margin-top:6px}
+.copy:hover,.copy-code:hover{color:var(--blue)}
+.typing .txt{display:flex;gap:5px;padding:10px 0}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--grad);animation:dot 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+@keyframes dot{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:1;transform:translateY(-5px)}}
+.err{max-width:760px;margin:0 auto 20px;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,107,129,.4);background:rgba(255,107,129,.08);color:#ffb3c0;font-size:14px}
+.err button{margin-left:8px;text-decoration:underline;color:#fff}
+.composer{padding:8px 16px;padding-bottom:max(10px,env(safe-area-inset-bottom));max-width:792px;width:100%;margin:0 auto;text-align:center}
+.box{display:flex;align-items:flex-end;gap:8px;border-radius:20px;padding:8px 8px 8px 16px;transition:.2s}
+.box:focus-within{border-color:rgba(120,90,255,.6);box-shadow:0 0 24px rgba(120,90,255,.25)}
+textarea{flex:1;background:none;border:0;outline:0;color:var(--text);font:inherit;resize:none;max-height:160px;padding:7px 0}
+#send{width:40px;height:40px;border-radius:12px;background:var(--grad);color:#fff;flex-shrink:0}
+#send:disabled{opacity:.4}
+.composer small{display:block;color:var(--mut);font-size:11px;margin-top:6px}
+#scrim{display:none}
+@media(max-width:800px){
+#menu{visibility:visible}
+#sidebar{position:fixed;z-index:20;inset:0 auto 0 0;transform:translateX(-100%);transition:.25s;background:rgba(8,8,14,.96)}
+#sidebar.open{transform:none}
+#scrim.show{display:block;position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.6)}
+}
+/* ===== UI REFRESH: OCEAN WHITE ===== */
+:root{--blue:#159bd7;--purple:#42c8df;--text:#183747;--mut:#668391;--glass:rgba(255,255,255,.76);--line:rgba(37,151,190,.16);--grad:linear-gradient(135deg,#168fc9 0%,#36c5d8 55%,#79e1e5 100%)}
+html,body{background:#f4fbfd;color:var(--text)}
+body{background:linear-gradient(145deg,#f8fdff 0%,#eefaff 48%,#f8fdff 100%)}
+.bg{z-index:0;pointer-events:none}
+.app{position:relative;z-index:1}
+.orb{filter:blur(100px);opacity:.27}
+.o1{background:#55c8ed}.o2{background:#38d4d0}
+.grid{opacity:.16;background-image:linear-gradient(rgba(40,151,184,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(40,151,184,.12) 1px,transparent 1px);-webkit-mask-image:radial-gradient(ellipse at center,#000 5%,transparent 76%);mask-image:radial-gradient(ellipse at center,#000 5%,transparent 76%)}
+.bg:before,.bg:after{content:"";position:absolute;inset:-20%;pointer-events:none;background:radial-gradient(ellipse at 18% 28%,rgba(80,205,232,.20),transparent 25%),radial-gradient(ellipse at 78% 66%,rgba(38,185,205,.16),transparent 27%),radial-gradient(ellipse at 52% 12%,rgba(135,230,239,.22),transparent 22%);filter:blur(22px);animation:waterDrift 19s ease-in-out infinite alternate}
+.bg:after{inset:-10%;background:repeating-radial-gradient(ellipse at 72% 42%,transparent 0 48px,rgba(53,174,204,.075) 50px 52px,transparent 55px 105px);filter:blur(2px);opacity:.65;animation:waterRipple 28s linear infinite}
+@keyframes waterDrift{to{transform:translate3d(4%,3%,0) scale(1.08)}}
+@keyframes waterRipple{to{transform:translate3d(-2%,2%,0) rotate(8deg) scale(1.04)}}
+.glass{background:rgba(255,255,255,.78);border-color:rgba(48,151,184,.17);box-shadow:0 8px 30px rgba(48,126,153,.055);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
+#sidebar{background:rgba(248,253,255,.88);border-color:rgba(37,151,190,.16)}
+.logo{box-shadow:0 5px 18px rgba(35,164,197,.24)}
+.logo.big{box-shadow:0 10px 35px rgba(35,164,197,.25)}
+.btn-primary{box-shadow:0 7px 18px rgba(35,164,197,.17)}
+.btn-ghost:hover{color:#e05b72}
+.h-item{color:#64808d}.h-item:hover{background:rgba(46,174,205,.08);color:#183747}
+.h-item.on{background:rgba(46,174,205,.10);color:#174b61;border-color:rgba(46,174,205,.24)}
+.top{background:rgba(255,255,255,.72)}
+.icon:hover{background:rgba(46,174,205,.09)}
+#welcome h1{background:linear-gradient(110deg,#137eae,#20b5c8,#5acdd0);-webkit-background-clip:text;background-clip:text}
+#welcome p{color:#668391}
+.chip{background:rgba(255,255,255,.72);border-color:rgba(37,151,190,.19);color:#315d6d;box-shadow:0 4px 15px rgba(48,126,153,.04)}
+.chip:hover{border-color:#40bfd1;box-shadow:0 7px 20px rgba(48,174,196,.13)}
+.av{background:rgba(255,255,255,.85);border-color:rgba(37,151,190,.18);color:#367286}
+.msg.assistant .av{background:var(--grad);color:#fff}
+.msg.user{width:100%;max-width:760px;justify-content:flex-start;flex-direction:row-reverse}
+.msg.user .body{flex:0 1 auto;max-width:min(78%,600px)}
+.msg.user .txt{display:block;background:linear-gradient(135deg,rgba(222,247,253,.96),rgba(231,250,251,.96));border:1px solid rgba(38,164,194,.22);color:#19485b;border-radius:18px 5px 18px 18px;box-shadow:0 5px 18px rgba(39,145,174,.08)}
+.msg.assistant .body{max-width:100%}
+.txt code{background:rgba(31,132,164,.10);color:#155a76}
+.code{background:rgba(255,255,255,.9);border-color:rgba(37,151,190,.18)}
+.code-h{background:rgba(44,165,194,.08);color:#587987}
+.copy,.copy-code{color:#5f8796}
+.copy:hover,.copy-code:hover{color:#138ebd}
+.typing i{background:#2bb8ce}
+.err{border-color:rgba(224,91,114,.3);background:rgba(255,238,242,.9);color:#a53c54}
+.err button{color:#8f2941}
+.box{background:rgba(255,255,255,.86);border-color:rgba(37,151,190,.20);box-shadow:0 8px 28px rgba(48,126,153,.08)}
+.box:focus-within{border-color:rgba(28,165,197,.55);box-shadow:0 0 0 4px rgba(40,180,205,.09),0 8px 28px rgba(48,126,153,.08)}
+textarea{color:#183747}textarea::placeholder{color:#91aab4}
+#send{box-shadow:0 5px 14px rgba(35,164,197,.23)}
+.composer small{color:#7895a1}
+@media(max-width:800px){#sidebar{background:rgba(248,253,255,.97)}.msg.user .body{max-width:82%}}
+@media(prefers-reduced-motion:reduce){.bg:before,.bg:after,.orb,.grid{animation:none!important}}
+/* ===== AI MESSAGE BUBBLE: AQUA WATER GLOW ===== */
+.msg.assistant .body{min-width:0;flex:1}
+.msg.assistant .txt{position:relative;display:table;width:fit-content;max-width:100%;padding:13px 17px;overflow-wrap:anywhere;color:#214e60;border:1px solid rgba(65,178,202,.24);border-radius:6px 21px 21px 21px;background:radial-gradient(circle at 92% 12%,rgba(255,255,255,.98) 0 3px,rgba(255,255,255,.38) 4px 8px,transparent 9px),radial-gradient(circle at 82% 22%,rgba(255,255,255,.56) 0 2px,transparent 7px),radial-gradient(ellipse at 8% 0%,rgba(255,255,255,.95),transparent 44%),linear-gradient(145deg,rgba(255,255,255,.97),rgba(226,249,252,.92) 58%,rgba(210,244,250,.88));box-shadow:0 7px 22px rgba(39,145,174,.09),inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(72,183,205,.08)}
+.msg.assistant .txt:after{content:"";position:absolute;width:9px;height:9px;right:13px;top:9px;border-radius:50%;background:rgba(255,255,255,.78);box-shadow:0 0 12px rgba(255,255,255,.85);pointer-events:none}
+.msg.assistant .txt code{background:rgba(34,139,169,.10);color:#155a76}
+.msg.assistant .code{background:rgba(255,255,255,.88)}
+.msg.assistant.typing .txt{display:flex;width:fit-content;padding:13px 17px}
+@media(max-width:800px){.msg.assistant .txt{max-width:100%}}
+/* ===== FLOATING OCEAN COMPOSER ===== */
+.composer{position:relative}
+.composer .box{position:relative;isolation:isolate;overflow:hidden;border:1px solid rgba(57,177,204,.30);border-radius:27px;padding:9px 9px 9px 19px;background:radial-gradient(circle at 12% 18%,rgba(255,255,255,.98) 0 3px,transparent 9px),radial-gradient(circle at 87% 78%,rgba(109,218,226,.16) 0 15px,transparent 35px),linear-gradient(135deg,rgba(255,255,255,.96),rgba(230,249,252,.94));box-shadow:0 10px 30px rgba(39,145,174,.12),inset 0 2px 5px rgba(255,255,255,.95),inset 0 -2px 8px rgba(62,177,198,.07)}
+.composer .box:before{content:"";position:absolute;z-index:-1;inset:-55% -15%;pointer-events:none;opacity:.7;background:radial-gradient(ellipse at 20% 55%,rgba(111,220,232,.18),transparent 32%),radial-gradient(ellipse at 75% 40%,rgba(68,190,214,.13),transparent 28%);animation:composerWater 11s ease-in-out infinite alternate}
+.composer .box:after{content:"";position:absolute;z-index:-1;right:62px;top:7px;width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:-17px 16px 0 -2px rgba(107,207,222,.36),14px 27px 0 -3px rgba(255,255,255,.95),24px -2px 0 -3px rgba(107,207,222,.32);filter:drop-shadow(0 0 5px rgba(70,184,207,.28));pointer-events:none}
+@keyframes composerWater{from{transform:translate3d(-2%,1%,0) rotate(-3deg) scale(.98)}to{transform:translate3d(3%,-2%,0) rotate(3deg) scale(1.05)}}
+.composer .box:focus-within{border-color:rgba(35,166,197,.58);box-shadow:0 0 0 4px rgba(40,180,205,.10),0 12px 34px rgba(39,145,174,.15),inset 0 2px 5px rgba(255,255,255,.95)}
+.composer textarea{position:relative;z-index:1;min-height:40px;padding:9px 0;color:#17485c}
+.composer textarea::placeholder{color:#78a4b2;opacity:1}
+#send{position:relative;z-index:1;width:42px;height:42px;border-radius:50%;background:linear-gradient(145deg,#28b5d0,#168fc2);box-shadow:0 5px 15px rgba(35,164,197,.28),inset 0 1px 2px rgba(255,255,255,.4);transition:transform .2s ease,box-shadow .2s ease}
+#send:hover{transform:translateY(-2px) scale(1.04);box-shadow:0 8px 19px rgba(35,164,197,.34)}
+#send:active{transform:scale(.94)}
+.composer small{letter-spacing:.01em}
+@media(prefers-reduced-motion:reduce){.composer .box:before{animation:none}}
+/* ===== POLISHED CHAT HISTORY ===== */
+#sidebar{gap:14px;padding:17px;background:rgba(248,253,255,.91)}
+#sidebar .brand{padding:5px 3px 11px}
+#sidebar .brand b{color:#214e60;letter-spacing:.01em}
+#sidebar #newChat{position:relative;border-radius:15px;padding:12px 14px;text-align:left;background:linear-gradient(115deg,#168fc2,#35bfd0);box-shadow:0 7px 18px rgba(35,164,197,.17),inset 0 1px 0 rgba(255,255,255,.24)}
+#sidebar #newChat:before{content:none;display:inline-grid;place-items:center;width:22px;height:22px;margin-right:9px;border-radius:8px;background:rgba(255,255,255,.2);font-size:17px;vertical-align:middle}
+#history{position:relative;min-height:90px;gap:6px;padding:13px 8px 10px;border:1px solid rgba(48,151,184,.13);border-radius:17px;background:linear-gradient(155deg,rgba(255,255,255,.72),rgba(232,248,251,.54));box-shadow:inset 0 1px 0 rgba(255,255,255,.85);scrollbar-width:thin;scrollbar-color:rgba(49,166,191,.28) transparent}
+#history:before{content:"RIWAYAT PERCAKAPAN";display:block;flex:0 0 auto;padding:0 8px 8px;color:#80a5b1;font-size:10px;font-weight:800;letter-spacing:.13em}
+#history:empty:after{content:"Belum ada percakapan";display:block;padding:13px 8px;color:#91aeb8;font-size:12px;text-align:center}
+#history::-webkit-scrollbar{width:5px}#history::-webkit-scrollbar-thumb{background:rgba(49,166,191,.25);border-radius:99px}
+#history .h-item{position:relative;flex:0 0 auto;width:100%;min-height:42px;padding:10px 12px 10px 29px;border:1px solid transparent;border-radius:12px;color:#628391;font-size:13px;text-align:left;transition:background .2s,border-color .2s,transform .2s,color .2s}
+#history .h-item:before{content:"";position:absolute;left:12px;top:50%;width:7px;height:7px;border:1.5px solid #70b9c9;border-radius:50%;transform:translateY(-50%);background:rgba(255,255,255,.8)}
+#history .h-item:hover{transform:translateX(2px);background:rgba(221,246,250,.85);border-color:rgba(54,174,198,.15);color:#24586a}
+#history .h-item.on{background:linear-gradient(110deg,rgba(211,243,249,.95),rgba(235,250,251,.9));border-color:rgba(48,166,192,.25);color:#174e63;box-shadow:0 4px 12px rgba(49,153,179,.07)}
+#history .h-item.on:before{border-color:#fff;background:#27a9c6;box-shadow:0 0 0 3px rgba(39,169,198,.14),0 0 9px rgba(39,169,198,.35)}
+#sidebar #clearAll{align-self:stretch;padding:10px 12px;border:1px solid rgba(224,111,130,.13);border-radius:12px;background:rgba(255,241,244,.48);color:#b47784;text-align:center;transition:.2s}
+#sidebar #clearAll:hover{background:rgba(255,231,236,.82);border-color:rgba(224,111,130,.28);color:#c34f68}
+/* ===== COPY BUTTONS ===== */
+.copy{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;padding:8px 15px;border:1px solid rgba(43,174,198,.28);border-radius:13px;background:linear-gradient(135deg,rgba(255,255,255,.96),rgba(218,246,250,.95));color:#258ba2;font-size:12px;font-weight:700;letter-spacing:.2px;box-shadow:0 4px 13px rgba(39,145,174,.09),inset 0 1px 0 rgba(255,255,255,.95);cursor:pointer;transition:all .25s ease}
+.copy::before{content:"▢";font-size:17px;line-height:1;font-weight:800}
+.copy:hover{transform:translateY(-2px);background:linear-gradient(135deg,#e8fbfd,#c9f0f5);border-color:rgba(35,166,197,.5);color:#147b96;box-shadow:0 7px 18px rgba(39,145,174,.16)}
+.copy:active{transform:scale(.96)}
+.copy-code{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border:1px solid rgba(43,174,198,.2);border-radius:9px;background:rgba(220,247,250,.8);color:#258ba2;font-weight:700;transition:.2s}
+.copy-code::before{content:"▢";font-size:14px}.copy-code:hover{background:#d4f4f8;color:#147b96}
+/* ===== EDIT USER MESSAGE ===== */
+.edit-msg{display:inline-flex;align-items:center;gap:6px;margin:8px 0 0 2px;padding:6px 11px;border:1px solid rgba(43,174,198,.22);border-radius:10px;background:rgba(255,255,255,.72);color:#43899b;font-size:11px;font-weight:700;transition:.2s}
+.edit-msg:hover{background:#e5f9fc;border-color:rgba(35,166,197,.48);color:#147b96;transform:translateY(-1px)}
+.edit-mode{display:none;margin:0 0 7px;padding:7px 12px;border:1px solid rgba(35,166,197,.2);border-radius:12px;background:rgba(226,248,251,.9);color:#287d91;font-size:12px;text-align:left}
+.edit-mode.show{display:block}
+#cancelEdit{float:right;color:#a65b6b;text-decoration:underline;font-weight:600}
+@media(max-width:800px){.msg.user .body{max-width:82%}}
+
+/* ===== FLOATING SCROLL TO BOTTOM ===== */
+main{position:relative}
+#scrollBottom{
+  position:absolute;z-index:5;right:22px;bottom:112px;
+  display:grid;place-items:center;width:44px;height:44px;
+  border:1px solid rgba(53,174,198,.28);border-radius:50%;
+  background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(218,247,250,.96));
+  color:#168eaa;font-size:21px;font-weight:800;
+  box-shadow:0 7px 22px rgba(39,145,174,.18),inset 0 1px 0 #fff;
+  opacity:0;visibility:hidden;transform:translateY(8px);
+  transition:opacity .2s,transform .2s,visibility .2s;
+}
+#scrollBottom.show{opacity:1;visibility:visible;transform:translateY(0)}
+#scrollBottom:active{transform:scale(.94)}
+@media(max-width:800px){#scrollBottom{right:16px;bottom:116px}}
+
+</style>
+</head>
+<body>
+<div class="bg"><span class="orb o1"></span><span class="orb o2"></span><span class="grid"></span></div>
+<div class="app">
+  <aside id="sidebar" class="glass">
+    <div class="brand"><span class="logo">R</span><b>Rihhforeveryday</b></div>
+    <button id="newChat" class="btn-primary">+ Chat Baru</button>
+    <div id="history" class="history"></div>
+    <button id="clearAll" class="btn-ghost">Hapus semua riwayat</button>
+  </aside>
+  <div id="scrim"></div>
+  <main>
+    <header class="top glass">
+      <button id="menu" class="icon" aria-label="Menu">☰</button>
+      <span id="title">Chat Baru</span>
+      <button id="delChat" class="icon" aria-label="Hapus percakapan">🗑</button>
+    </header>
+    <section id="messages">
+      <div id="welcome">
+        <span class="logo big">R</span>
+        <h1>What can I help you with today?</h1>
+        <p>Rihhforeveryday adalah AI Assistant untuk TKJ, jaringan, dan programming — tapi tetap asyik diajak ngobrol soal apa saja.</p>
+        <div class="chips">
+          <button class="chip" data-q="Jelaskan cara subnetting 192.168.1.0/26 dengan mudah">Subnetting /26</button>
+          <button class="chip" data-q="Internet di Mikrotik saya tidak bisa konek, bagaimana cara troubleshooting-nya?">Troubleshooting Mikrotik</button>
+          <button class="chip" data-q="Apa beda DNS dan DHCP?">DNS vs DHCP</button>
+          <button class="chip" data-q="Buatkan contoh fungsi JavaScript untuk fetch data API dengan error handling">Fetch API JavaScript</button>
+        </div>
+      </div>
+    </section>
+    <button id="scrollBottom" type="button" aria-label="Scroll ke pesan terbaru" title="Ke pesan terbaru">↓</button>
+    <footer class="composer">
+      <div id="editMode" class="edit-mode">✎ Sedang mengedit pesan <button id="cancelEdit">Batal</button></div>
+      <div class="box glass">
+        <textarea id="input" rows="1" placeholder="Tulis pesan..." maxlength="4000"></textarea>
+        <button id="send" aria-label="Kirim">➤</button>
+      </div>
+      <small>Rihhforeveryday bisa salah. Periksa kembali informasi penting.</small>
+    </footer>
+  </main>
+</div>
+<script>
+// ====== KONFIGURASI ======
+const API_URL = "https://rihhforeveryday.nurfachri2209.workers.dev";
+const STORE = "rihhforeveryday_chats_v1";
+const MAX_CONTEXT = 20;
+
+// ====== STATE & ELEMEN ======
+const $ = s => document.querySelector(s);
+const el = {msgs:$("#messages"), welcome:$("#welcome"), input:$("#input"), send:$("#send"),
+  hist:$("#history"), title:$("#title"), side:$("#sidebar"), scrim:$("#scrim"),
+  editMode:$("#editMode"), cancelEdit:$("#cancelEdit")};
+let chats = [];
+try { chats = JSON.parse(localStorage.getItem(STORE)) || []; } catch { chats = []; }
+let cur = null, busy = false, editingIndex = null;
+
+const save = () => { try { localStorage.setItem(STORE, JSON.stringify(chats)); } catch {} };
+const getCur = () => chats.find(c => c.id === cur);
+const scroll = () => { el.msgs.scrollTop = el.msgs.scrollHeight; updateScrollButton(); };
+
+const scrollBtn = $("#scrollBottom");
+function updateScrollButton() {
+  const distance = el.msgs.scrollHeight - el.msgs.scrollTop - el.msgs.clientHeight;
+  scrollBtn.classList.toggle("show", distance > 140);
+}
+el.msgs.addEventListener("scroll", updateScrollButton, {passive:true});
+scrollBtn.onclick = () => {
+  el.msgs.scrollTo({top: el.msgs.scrollHeight, behavior: "smooth"});
+};
+
+const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+// ====== MARKDOWN RINGAN ======
+function md(t) {
+  const blocks = [];
+  t = esc(t).replace(/```(\w*)\n?([\s\S]*?)(```|$)/g, (_, lang, code) => {
+    blocks.push(`<div class="code"><div class="code-h"><span>${lang || "code"}</span><button class="copy-code">Salin</button></div><pre><code>${code}</code></pre></div>`);
+    return `\u0000${blocks.length - 1}\u0000`;
+  });
+  t = t.replace(/`([^`\n]+)`/g, "<code>$1</code>")
+       .replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>")
+       .replace(/^[-*] (.+)$/gm, "• $1")
+       .replace(/\n/g, "<br>");
+  return t.replace(/\u0000(\d+)\u0000/g, (_, i) => blocks[i]);
+}
+
+async function copy(text, btn) {
+  try { await navigator.clipboard.writeText(text); }
+  catch { const a = document.createElement("textarea"); a.value = text; document.body.appendChild(a); a.select(); document.execCommand("copy"); a.remove(); }
+  const old = btn.textContent; btn.textContent = "Tersalin ✓"; setTimeout(() => btn.textContent = old, 1500);
+}
+
+// ====== RENDER ======
+function bubble(role, text, index = -1) {
+  const d = document.createElement("div");
+  d.className = "msg " + role;
+  d.dataset.raw = text;
+  if (index >= 0) d.dataset.index = index;
+  d.innerHTML = `<div class="av">${role === "user" ? "U" : "R"}</div><div class="body"><div class="txt"></div>${role === "assistant" ? '<button class="copy">Salin jawaban</button>' : role === "user" && index >= 0 ? '<button class="edit-msg" type="button">✎ Edit pesan</button>' : ""}</div>`;
+  const t = d.querySelector(".txt");
+  if (role === "user") t.textContent = text; else t.innerHTML = md(text);
+  el.msgs.appendChild(d);
+  return d;
+}
+
+function renderMsgs() {
+  const c = getCur();
+  el.msgs.querySelectorAll(".msg,.err").forEach(n => n.remove());
+  el.welcome.style.display = c && c.messages.length ? "none" : "flex";
+  el.title.textContent = c ? c.title : "Chat Baru";
+  if (c) c.messages.forEach((m, i) => bubble(m.role, m.content, i));
+  scroll();
+}
+
+function renderHist() {
+  el.hist.innerHTML = "";
+  [...chats].sort((a, b) => b.updated - a.updated).forEach(c => {
+    const b = document.createElement("button");
+    b.className = "h-item" + (c.id === cur ? " on" : "");
+    b.textContent = c.title;
+    b.onclick = () => { if (busy) return; cancelEditing(); cur = c.id; renderMsgs(); renderHist(); closeSide(); };
+    el.hist.appendChild(b);
+  });
+}
+
+function showErr(msg) {
+  const d = document.createElement("div");
+  d.className = "err";
+  d.innerHTML = `⚠ ${esc(msg)} <button>Coba lagi</button>`;
+  d.querySelector("button").onclick = () => { d.remove(); reply(); };
+  el.msgs.appendChild(d); scroll();
+}
+
+function typeText(node, text) {
+  return new Promise(res => {
+    let i = 0; const step = Math.max(2, Math.ceil(text.length / 250));
+    const t = setInterval(() => {
+      i += step; node.innerHTML = md(text.slice(0, i)); scroll();
+      if (i >= text.length) { clearInterval(t); res(); }
+    }, 16);
+  });
+}
+
+// ====== EDIT PESAN SENDIRI ======
+function startEdit(index) {
+  const c = getCur();
+  if (!c || busy || !c.messages[index] || c.messages[index].role !== "user") return;
+  editingIndex = index;
+  el.input.value = c.messages[index].content;
+  el.editMode.classList.add("show");
+  el.send.textContent = "↻";
+  autosize();
+  el.input.focus();
+  el.input.setSelectionRange(el.input.value.length, el.input.value.length);
+}
+function cancelEditing() {
+  editingIndex = null;
+  el.editMode.classList.remove("show");
+  el.send.textContent = "➤";
+  el.input.value = "";
+  autosize();
+}
+
+// ====== CHAT ======
+async function send(text) {
+  text = (text || el.input.value).trim();
+  if (!text || busy) return;
+  let c = getCur();
+
+  // Jika sedang edit, hapus jawaban dan percakapan setelah pesan tersebut,
+  // lalu kirim ulang versi pesan yang sudah diperbarui ke AI.
+  if (editingIndex !== null) {
+    if (!c || !c.messages[editingIndex]) { cancelEditing(); return; }
+    c.messages = c.messages.slice(0, editingIndex);
+    c.messages.push({role:"user", content:text});
+    c.title = c.messages.find(m => m.role === "user")?.content.slice(0,40) || text.slice(0,40);
+    c.updated = Date.now();
+    editingIndex = null;
+    el.editMode.classList.remove("show");
+    el.send.textContent = "➤";
+    el.input.value = "";
+    autosize();
+    save(); renderMsgs(); renderHist();
+    await reply();
+    return;
+  }
+
+  if (!c) {
+    c = {id: Date.now().toString(36), title: text.slice(0, 40), messages: [], updated: Date.now()};
+    chats.unshift(c); cur = c.id;
+  }
+  c.messages.push({role: "user", content: text});
+  c.updated = Date.now(); save();
+  el.input.value = ""; autosize(); renderMsgs(); renderHist();
+  await reply();
+}
+
+async function reply() {
+  const c = getCur(); if (!c || busy) return;
+  busy = true; el.send.disabled = true;
+  const typing = bubble("assistant", ""); typing.classList.add("typing");
+  typing.querySelector(".txt").innerHTML = "<i></i><i></i><i></i>";
+  typing.querySelector(".copy").remove(); scroll();
+  try {
+    const r = await fetch(API_URL, {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({messages: c.messages.slice(-MAX_CONTEXT)})
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok || !data.reply) throw new Error(data.error || `Server error (${r.status})`);
+    typing.remove();
+    const d = bubble("assistant", ""); d.dataset.raw = data.reply;
+    await typeText(d.querySelector(".txt"), data.reply);
+    c.messages.push({role: "assistant", content: data.reply});
+    c.updated = Date.now(); save();
+  } catch (e) {
+    typing.remove();
+    showErr(e instanceof TypeError ? "Tidak bisa terhubung ke server. Periksa koneksi internet atau URL Worker di bagian API_URL." : e.message);
+  }
+  busy = false; el.send.disabled = false; renderHist();
+}
+
+// ====== AKSI UI ======
+function newChat() { if (busy) return; cancelEditing(); cur = null; renderMsgs(); renderHist(); closeSide(); el.input.focus(); }
+function delChat() {
+  const c = getCur(); if (!c || busy || !confirm("Hapus percakapan ini?")) return;
+  chats = chats.filter(x => x.id !== c.id); save(); newChat();
+}
+function clearAll() {
+  if (busy || !chats.length || !confirm("Hapus SEMUA riwayat percakapan?")) return;
+  chats = []; save(); newChat();
+}
+const openSide = () => { el.side.classList.add("open"); el.scrim.classList.add("show"); };
+function closeSide() { el.side.classList.remove("open"); el.scrim.classList.remove("show"); }
+function autosize() { el.input.style.height = "auto"; el.input.style.height = Math.min(el.input.scrollHeight, 160) + "px"; }
+
+$("#newChat").onclick = newChat;
+$("#delChat").onclick = delChat;
+$("#clearAll").onclick = clearAll;
+$("#menu").onclick = openSide;
+el.scrim.onclick = closeSide;
+el.send.onclick = () => send();
+el.cancelEdit.onclick = cancelEditing;
+el.input.addEventListener("input", autosize);
+el.input.addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey && window.innerWidth > 800) { e.preventDefault(); send(); }
+});
+el.msgs.addEventListener("click", e => {
+  const t = e.target;
+  if (t.classList.contains("chip")) send(t.dataset.q);
+  else if (t.classList.contains("edit-msg")) startEdit(Number(t.closest(".msg").dataset.index));
+  else if (t.classList.contains("copy")) copy(t.closest(".msg").dataset.raw, t);
+  else if (t.classList.contains("copy-code")) copy(t.closest(".code").querySelector("code").textContent, t);
+});
+
+renderHist(); renderMsgs();
+updateScrollButton();
+</script>
+</body>
+</html>
